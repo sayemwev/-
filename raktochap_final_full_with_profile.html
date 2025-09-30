@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>রক্তচাপ তথ্য</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bangla:wght@300;400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg:#f6fbff; --card:#fff; --primary:#0b6cff; --muted:#6b7280; --danger:#d32f2f; --radius:12px; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Noto Sans Bangla","Roboto",sans-serif;background:linear-gradient(180deg,#f7fbff,#ffffff);color:#0b1220;padding:16px;}
+    .app{max-width:920px;margin:0 auto;}
+    header{display:flex;align-items:center;gap:12px;padding:10px 6px;}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#2a7bd1);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;}
+    h1{margin:0;font-size:22px;}
+    .card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:0 8px 30px rgba(11,18,32,0.06);border:1px solid rgba(11,18,32,0.04);}
+    .hero{text-align:center;padding:28px;border-radius:14px;}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 14px;border-radius:999px;background:var(--primary);color:#fff;border:none;cursor:pointer;font-weight:700;}
+    .btn.secondary{background:transparent;color:var(--primary);border:1px solid rgba(11,82,200,0.12);}
+    label{display:block;font-weight:700;margin:6px 0;font-size:15px;}
+    input[type="text"],input[type="number"],select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #e8eef8;background:#fbfeff;font-size:16px;outline:none;}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+    .result-card{margin-top:12px;padding:14px;border-radius:12px;background:linear-gradient(180deg,#fff,#fbfeff);border:1px solid rgba(11,18,32,0.04);}
+    .pill{display:inline-block;padding:8px 12px;border-radius:999px;font-weight:800;font-size:14px;background:#eee;}
+    table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px;}
+    th,td{padding:10px;border-bottom:1px solid #f0f4f8;text-align:left;}
+    .footer-small{text-align:center;color:var(--muted);margin-top:18px;font-size:14px;}
+    .error{color:var(--danger);font-weight:700;margin-top:8px;font-size:14px}
+    #export-wrapper{position:fixed;left:-9999px;top:-9999px;}
+    #export-report{width:900px;padding:18px;background:#fff;border-radius:8px;font-family:Roboto,"Noto Sans Bangla";}
+    @media(max-width:700px){
+      body{padding:10px}
+      .logo{width:48px;height:48px;font-size:18px;border-radius:10px}
+      h1{font-size:20px}
+      .btn{padding:10px 12px}
+      input[type="text"],input[type="number"],select{padding:10px 12px;font-size:15px}
+      #export-report{width:360px}
+    }
+    @media(max-width:420px){
+      .app{padding:6px}
+      header{gap:8px}
+      .logo{width:44px;height:44px}
+      h1{font-size:18px}
+      .card{padding:12px}
+      .result-card{padding:12px}
+      th,td{padding:8px;font-size:13px}
+      .pill{font-size:13px;padding:6px 10px}
+      #export-report{width:320px;padding:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">BP</div>
+      <div><h1>রক্তচাপ তথ্য</h1></div>
+    </header>
+
+    <div id="landing" class="card hero">
+      <div style="max-width:760px;margin:0 auto">
+        <div style="margin-bottom:18px"><div style="font-size:34px;font-weight:800">রক্তচাপ তথ্য</div></div>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap">
+          <button id="open-check" class="btn">🩺 রক্তচাপের তথ্য</button>
+          <button id="open-add" class="btn secondary">➕ নতুন সদস্য</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-add" class="card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">নতুন সদস্য যোগ করুন</div>
+        <button class="btn secondary" id="back-home1">⬅ ফিরে যান</button>
+      </div>
+      <div style="margin-top:12px">
+        <label>নাম (বাংলা):</label><input id="bn_name" type="text" placeholder="বাংলা নাম" />
+        <label>Name (English):</label><input id="en_name" type="text" placeholder="English name" />
+        <label>বয়স (ঐচ্ছিক)</label><input id="age" type="number" min="0" placeholder="বয়স (যদি না দেন ছেড়ে দিন)"/>
+        <label>মোবাইল (ঐচ্ছিক)</label><input id="mobile" type="text" placeholder="01XXXXXXXXX" />
+        <div id="member-error" class="error" style="display:none"></div>
+        <div style="margin-top:12px" class="controls">
+          <button class="btn" id="save-member">সেভ করুন</button>
+          <button class="btn secondary" id="cancel-member">বাতিল</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-check" class="card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:800">রক্তচাপ পরীক্ষক</div>
+        <button class="btn secondary" id="back-home2">⬅ ফিরে যান</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <label>বাছাই করুন ব্যক্তি</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="member-select" style="flex:1;min-width:160px"></select>
+          <button id="generate-member-report" class="btn secondary" title="Select a person and generate a profile/report without entering BP">👤 প্রোফাইল/রিপোর্ট</button>
+        </div>
+        <div id="selected-details" style="margin-top:8px;color:var(--muted);font-size:13px"></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:140px">
+            <label style="font-weight:700;margin:0 0 6px 0">Systolic</label>
+            <input id="systolic" type="text" placeholder="Systolic (উদাহরণ: 120)" />
+          </div>
+          <div style="flex:1;min-width:140px">
+            <label style="font-weight:700;margin:0 0 6px 0">Diastolic</label>
+            <input id="diastolic" type="text" placeholder="Diastolic (উদাহরণ: 80)" />
+          </div>
+          <div style="align-self:flex-end">
+            <button class="btn" id="do-check">পরীক্ষা করুন</button>
+          </div>
+        </div>
+        <div id="bp-error" class="error" style="display:none"></div>
+
+        <div id="report-area" style="margin-top:12px;display:none">
+          <div class="result-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div id="report-person" style="font-weight:800"></div>
+                <div id="report-datetime" style="color:var(--muted);font-size:13px"></div>
+              </div>
+              <div style="text-align:right">
+                <div id="report-bp" style="font-size:22px;font-weight:800"></div>
+                <div id="report-category" class="pill" style="margin-top:6px"></div>
+              </div>
+            </div>
+
+            <div id="report-detail" style="margin-top:8px;color:var(--muted)"></div>
+
+            <div style="margin-top:12px">
+              <div id="advice-bn" style="font-size:14px;color:#223"></div>
+              <div id="advice-en" style="margin-top:8px;font-size:13px;color:var(--muted)"></div>
+            </div>
+
+            <div class="controls" style="margin-top:12px">
+              <button class="btn" id="export-image">🖼 Image (PNG)</button>
+              <button class="btn" id="export-graph">📈 Graph Image</button>
+              <button class="btn secondary" id="export-member-image">👤 Member Image</button>
+              <button class="btn secondary" id="text-copy">টেক্সট কপি</button>
+              <button class="btn secondary" id="clear-history">🗑 Clear History</button>
+            </div>
+
+            <div class="footer-small" style="margin-top:10px" id="footer-credit">MD ABDUL HALIM SAYEM</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div style="font-weight:800;margin-bottom:8px">ইতিহাস</div>
+          <table id="history-table">
+            <thead><tr><th>সময়</th><th>BP</th><th>Category</th><th>Age</th><th>Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <div id="export-wrapper">
+      <div id="export-report">
+        <!-- header: left = name/meta, right = report generated by -->
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+          <div style="flex:1">
+            <div id="exp-header" style="font-weight:800;font-size:18px"></div>
+            <div id="exp-meta" style="color:#666;font-size:13px;margin-top:2px"></div>
+          </div>
+          <div style="text-align:right;font-size:11px;color:#000">Report generated by<br><span style="font-weight:700;font-size:11px;color:#000">MD ABDUL HALIM SAYEM</span></div>
+        </div>
+
+        <table id="exp-table" style="width:100%;margin-top:8px;border-collapse:collapse">
+          <thead><tr><th>Date</th><th>Systolic</th><th>Diastolic</th><th>Category</th></tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <div id="exp-footer" style="color:#666;font-size:12px;margin-top:10px"></div>
+      </div>
+    </div>
+
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+  const LS_MEM = 'bp_members_final_v7';
+  const LS_REC = 'bp_records_final_v7';
+
+  function uid(pref='id'){ return pref + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function parseNumInput(raw){ if(raw===null||raw===undefined) return NaN; let s=String(raw).trim(); const beng={'০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9'}; s=s.replace(/[০১২৩৪৫৬৭৮৯]/g,ch=>beng[ch]||ch); s=s.replace(/[^0-9.-]/g,''); if(s==='') return NaN; const n=Number(s); return isNaN(n)?NaN:n; }
+  function formatDateBn(iso){ const d=new Date(iso); try{return d.toLocaleString('bn-BD')}catch(e){return d.toLocaleString()} }
+  function formatDateEn(iso){ const d=new Date(iso); return d.toLocaleString('en-GB') }
+
+  function loadMembers(){ try{ const a=JSON.parse(localStorage.getItem(LS_MEM)||'[]')||[]; return updateMemberAges(a);}catch(e){return []} }
+  function saveMembers(a){ localStorage.setItem(LS_MEM, JSON.stringify(a||[])); }
+  function loadRecords(){ try{ return JSON.parse(localStorage.getItem(LS_REC)||'[]')||[] }catch(e){return []} }
+  function saveRecords(a){ localStorage.setItem(LS_REC, JSON.stringify(a||[])); }
+
+  function updateMemberAges(members){ const yearNow=new Date().getFullYear(); return (members||[]).map(m=>{ if(m && (m.birthYear || m.birthYear===0)){ m.age = (yearNow - Number(m.birthYear)); } return m; }); }
+
+  const landing = document.getElementById('landing');
+  const pageAdd = document.getElementById('page-add');
+  const pageCheck = document.getElementById('page-check');
+  const memberSelect = document.getElementById('member-select');
+
+  document.getElementById('open-add').addEventListener('click', ()=>{ landing.style.display='none'; pageAdd.style.display='block'; pageCheck.style.display='none'; });
+  document.getElementById('open-check').addEventListener('click', ()=>{ landing.style.display='none'; pageAdd.style.display='none'; pageCheck.style.display='block'; populateMembers(); });
+  document.getElementById('back-home1').addEventListener('click', ()=>{ landing.style.display='grid'; pageAdd.style.display='none'; pageCheck.style.display='none'; });
+  document.getElementById('back-home2').addEventListener('click', ()=>{ landing.style.display='grid'; pageAdd.style.display='none'; pageCheck.style.display='none'; });
+
+  document.getElementById('save-member').addEventListener('click', saveMember);
+  document.getElementById('cancel-member').addEventListener('click', ()=>{ document.getElementById('bn_name').value=''; document.getElementById('en_name').value=''; document.getElementById('age').value=''; document.getElementById('mobile').value=''; showCheck(); });
+
+  function saveMember(){
+    const bn=document.getElementById('bn_name').value.trim();
+    const en=document.getElementById('en_name').value.trim();
+    const ageVal=document.getElementById('age').value.trim();
+    const mobile=document.getElementById('mobile').value.trim();
+    const err=document.getElementById('member-error');
+    if(!bn||!en){ err.style.display='block'; err.textContent='বাংলা এবং English নাম দুইটিই লাগবে।'; return; }
+    let birthYear=null;
+    if(ageVal){
+      const a=parseInt(ageVal); if(!isNaN(a)&&a>0){ birthYear=new Date().getFullYear()-a; }
+    }
+    const members=loadMembers(); const id=uid('m');
+    members.push({ id, bn_name:bn, en_name:en, birthYear: birthYear, mobile: mobile||'' });
+    saveMembers(members);
+    err.style.display='none';
+    document.getElementById('bn_name').value=''; document.getElementById('en_name').value=''; document.getElementById('age').value=''; document.getElementById('mobile').value='';
+    populateMembers(); showCheck(); toast('মেম্বার যোগ হয়েছে।');
+  }
+
+  function populateMembers(){
+    const sel=memberSelect; sel.innerHTML='';
+    const opt0=document.createElement('option'); opt0.value='general'; opt0.textContent='General (সাধারণ)'; sel.appendChild(opt0);
+    const members=loadMembers();
+    for(const m of members){ const o=document.createElement('option'); o.value=m.id; o.textContent=m.bn_name + (m.birthYear? ' -- ' + (new Date().getFullYear()-m.birthYear)+'yrs':''); sel.appendChild(o); }
+    sel.onchange = ()=>{ renderSelectedDetails(); renderHistoryTable(); };
+    renderSelectedDetails(); renderHistoryTable();
+  }
+
+  function renderSelectedDetails(){
+    const sel=memberSelect; const details=document.getElementById('selected-details');
+    if(!sel||!details) return;
+    const mid=sel.value;
+    if(!mid||mid==='general'){ details.textContent=''; updateHeroFromLatest(null); return; }
+    const m=loadMembers().find(x=>x.id===mid);
+    if(m){ const ageText=(m.birthYear? (new Date().getFullYear()-m.birthYear + ' বছর') : ''); details.textContent = `${m.bn_name} (${m.en_name||''}) ${ageText? '-- বয়স: '+ageText : ''} ${m.birthYear? '-- জন্ম: '+m.birthYear : ''} ${m.mobile? '-- মোবাইল: '+m.mobile : ''}`; } else details.textContent='';
+    updateHeroFromLatest(mid);
+  }
+
+  function updateHeroFromLatest(memberId){
+    const recs=loadRecords(); let filtered=recs;
+    if(memberId&&memberId!=='general') filtered=recs.filter(r=>r.memberId===memberId);
+    else filtered=recs.filter(r=>r.memberId==='general');
+    const latest=filtered[0];
+    const hb=document.getElementById('hero-bp'); const hc=document.getElementById('hero-cat');
+    if(latest&&typeof latest.systolic==='number'&&typeof latest.diastolic==='number'){ if(hb) hb.textContent=`${latest.systolic} / ${latest.diastolic} mmHg`; if(hc) hc.textContent=latest.category||''; }
+    else { if(hb) hb.textContent='-- / -- mmHg'; if(hc) hc.textContent=''; }
+  }
+
+  function analyzeBP(s,d){
+    s=Number(s); d=Number(d);
+    if(!isFinite(s)||!isFinite(d)) return {category:'No Data', short:'No Data', color:'#777', advice_bn:['মাপ নেওয়া হয়নি।'], advice_en:['No measurement taken.']};
+    if(s>180||d>120) return {category:'Hypertensive Crisis', short:'Hypertensive Crisis', color:'#b71c1c', advice_bn:['অবিলম্বে জরুরি বিভাগে যান।','ওষুধ গ্রহণ করুন।','টক জাতীয় খাবার খেতে পারেন।'], advice_en:['Seek emergency care.','Take meds if prescribed.','Consider sour foods.']};
+    if(s<90||d<60) return {category:'Hypotension', short:'Low BP', color:'#0288d1', advice_bn:['জল ও ইলেকট্রোলাইট খান।','হঠাৎ দাঁড়াবেন না।','হাঁসের ডিম খেতে পারেন।'], advice_en:['Drink fluids/electrolytes.','Avoid sudden standing.','Eat protein like duck egg.']};
+    if(s<120&&d<80) return {category:'Normal', short:'Normal', color:'#2e7d32', advice_bn:['রক্তচাপ স্বাভাবিক।','নিয়মিত ব্যায়াম করুন।','সুষম আহার রাখুন।'], advice_en:['Normal BP.','Exercise regularly.','Eat balanced diet.']};
+    if(s>=120&&s<=129&&d<80) return {category:'Elevated', short:'Elevated', color:'#f9a825', advice_bn:['লবণ কমান।','ওজন নিয়ন্ত্রণ করুন।','প্রক্রিয়াজাত খাবার কমান।'], advice_en:['Reduce salt.','Control weight.','Avoid processed foods.']};
+    if((s>=130&&s<=139)||(d>=80&&d<=89)) return {category:'Hypertension Stage 1', short:'Stage 1', color:'#ef6c00', advice_bn:['লাইফস্টাইল পরিবর্তন করুন।','ডাক্তারের পরামর্শ নিন।','তামাক ত্যাগ করুন।'], advice_en:['Lifestyle changes.','Consult doctor.','Quit tobacco.']};
+    if(s>=140||d>=90) return {category:'Hypertension Stage 2', short:'Stage 2', color:'#c62828', advice_bn:['ডাক্তারের পরামর্শ নিন।','ওষুধ গ্রহণ করুন।','লবণ-তেল পরিহার করুন।'], advice_en:['See doctor.','Take meds.','Avoid salt and oil.']};
+    return {category:'Unknown', short:'Unknown', color:'#777', advice_bn:['ডেটা বিশ্লেষণ করা যায়নি।'], advice_en:['Could not determine.']};
+  }
+
+  function renderHistoryTable(){
+    const tbody=document.querySelector('#history-table tbody'); if(!tbody) return; tbody.innerHTML='';
+    const mid=memberSelect.value||'general';
+    const recs=loadRecords(); let filtered=recs;
+    if(mid&&mid!=='general') filtered=recs.filter(r=>r.memberId===mid);
+    else filtered=recs.filter(r=>r.memberId==='general');
+    if(filtered.length===0){
+      const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=5; td.textContent='No blood pressure records'; td.style.color='#666'; td.style.padding='12px'; tr.appendChild(td); tbody.appendChild(tr);
+    } else {
+      for (const r of filtered.slice(0,50)) {
+        const tr = document.createElement('tr');
+
+        const tdDate = document.createElement('td');
+        tdDate.textContent = formatDateBn(r.time);
+
+        const tdBP = document.createElement('td');
+        tdBP.textContent = `${(r.systolic===null||r.systolic===undefined)?'-':r.systolic} / ${(r.diastolic===null||r.diastolic===undefined)?'-':r.diastolic}`;
+
+        const tdCat = document.createElement('td');
+        tdCat.textContent = r.category;
+
+        const tdAge = document.createElement('td');
+        tdAge.textContent = r.age ? r.age : '-';
+
+        const tdOpt = document.createElement('td');
+
+        const btnEdit = document.createElement('button');
+        btnEdit.textContent = '✏️';
+        btnEdit.style.marginRight = '6px';
+        btnEdit.onclick = function(){ editRecord(r.id); };
+
+        const btnDel = document.createElement('button');
+        btnDel.textContent = '🗑️';
+        btnDel.onclick = function(){ if(confirm('এই রেকর্ডটি মুছে ফেলবেন?')){ deleteRecord(r.id); } };
+
+        tdOpt.appendChild(btnEdit);
+        tdOpt.appendChild(btnDel);
+
+        tr.appendChild(tdDate);
+        tr.appendChild(tdBP);
+        tr.appendChild(tdCat);
+        tr.appendChild(tdAge);
+        tr.appendChild(tdOpt);
+
+        tbody.appendChild(tr);
+      }
+    }
+    prepareExportTemplate();
+  }
+
+  function prepareExportTemplate(){
+    const mid=memberSelect.value||'general';
+    const members=loadMembers(); const recs=loadRecords();
+    let filtered=recs; if(mid&&mid!=='general') filtered=recs.filter(r=>r.memberId===mid); else filtered=recs.filter(r=>r.memberId==='general');
+    const m=(mid&&mid!=='general')? members.find(x=>x.id===mid):null;
+    const name = m? (m.en_name || m.bn_name) : 'General';
+    const age = m && m.birthYear? (new Date().getFullYear() - Number(m.birthYear)) : '';
+    const birth = m && m.birthYear? m.birthYear : '';
+    const mobile = m? (m.mobile||'') : '';
+    document.getElementById('exp-header').textContent = (m && m.en_name) ? m.en_name : name;
+    document.getElementById('exp-meta').textContent = `Age: ${age || 'N/A'} • Birth: ${birth || 'N/A'} • Mobile: ${mobile || 'N/A'}`;
+    const tbody=document.querySelector('#exp-table tbody'); if(!tbody) return; tbody.innerHTML='';
+    if(filtered.length===0){
+      const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=4; td.textContent='No blood pressure records'; td.style.color='#666'; td.style.padding='12px'; tr.appendChild(td); tbody.appendChild(tr);
+    } else {
+      for(const r of filtered.slice(0,200)){
+        const tr=document.createElement('tr');
+        const tdDate=document.createElement('td'); tdDate.textContent=formatDateEn(r.time);
+        const tdS=document.createElement('td'); tdS.textContent=(r.systolic===null||r.systolic===undefined)?'-':r.systolic;
+        const tdD=document.createElement('td'); tdD.textContent=(r.diastolic===null||r.diastolic===undefined)?'-':r.diastolic;
+        const tdC=document.createElement('td'); tdC.textContent=r.category;
+        tr.appendChild(tdDate); tr.appendChild(tdS); tr.appendChild(tdD); tr.appendChild(tdC); tbody.appendChild(tr);
+      }
+    }
+    document.getElementById('exp-footer').textContent = 'Exported on ' + formatDateEn(new Date().toISOString());
+  }
+
+  // --- Edit / Delete record helpers ---
+  function deleteRecord(id){
+    try{
+      const recs = loadRecords().filter(r=>r.id!==id);
+      saveRecords(recs);
+      renderHistoryTable();
+      toast('রেকর্ড মুছে ফেলা হয়েছে।');
+    }catch(e){
+      console.error(e);
+    }
+  }
+  function editRecord(id){
+    try{
+      const rec = loadRecords().find(r=>r.id===id);
+      if(!rec) return;
+      // populate inputs for editing
+      const sIn = document.getElementById('systolic');
+      const dIn = document.getElementById('diastolic');
+      sIn.value = rec.systolic;
+      dIn.value = rec.diastolic;
+      // remove the old record
+      const recs = loadRecords().filter(r=>r.id!==id);
+      saveRecords(recs);
+      renderHistoryTable();
+      // hide existing report area if any
+      const ra = document.getElementById('report-area');
+      if(ra) ra.style.display='none';
+      toast('রেকর্ড এডিট মোডে লোড হয়েছে — মান ঠিক করে "পরীক্ষা করুন" চাপুন।');
+    }catch(e){
+      console.error(e);
+    }
+  }
+
+
+
+  document.getElementById('export-image').addEventListener('click', async function(){
+    prepareExportTemplate();
+    const node=document.getElementById('export-report');
+    try{
+      const canvas = await html2canvas(node, {scale:2, useCORS:true});
+
+      const a=document.createElement('a'); a.href=canvas.toDataURL('image/png'); a.download=`bp_report_${Date.now()}.png`; a.click();
+      toast('ইমেজ তৈরি হয়েছে');
+    }catch(err){ alert('Image তৈরিতে সমস্যা: '+err); }
+  });
+
+  document.getElementById('export-member-image').addEventListener('click', async function(){
+    // prepare template with selected member meta (no BP required)
+    prepareExportTemplate();
+    const node = document.getElementById('export-report');
+    try{
+      const canvas = await html2canvas(node, {scale:2, useCORS:true});
+      const a = document.createElement('a'); a.href = canvas.toDataURL('image/png'); a.download = `bp_member_${Date.now()}.png`; a.click();
+      toast('Member image তৈরি হয়েছে');
+    }catch(err){
+      alert('Image তৈরিতে সমস্যা: ' + err);
+    }
+  });
+
+  document.getElementById('export-graph').addEventListener('click', function(){ exportGraph(); });
+  function exportGraph(){
+    const mid=memberSelect.value||'general'; const members=loadMembers();
+    const m=(mid&&mid!=='general')? members.find(x=>x.id===mid):null;
+    const recs=loadRecords(); let filtered=recs; if(mid&&mid!=='general') filtered=recs.filter(r=>r.memberId===mid); else filtered=recs.filter(r=>r.memberId==='general');
+    const data=filtered.slice(0,200).reverse();
+    const numeric=data.filter(r=>typeof r.systolic==='number' && !isNaN(r.systolic) && typeof r.diastolic==='number' && !isNaN(r.diastolic));
+    const c=document.createElement('canvas'); c.width=1000; c.height=520; const ctx=c.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+    // header left meta and right credit
+    const headerLeft = m? (m.en_name || m.bn_name) : 'General';
+    const headerMeta = m && m.birthYear? ((new Date().getFullYear()-m.birthYear)+'yrs • '+m.birthYear + (m.mobile? ' • '+m.mobile : '')) : (m && m.mobile? (m.mobile) : '');
+    ctx.fillStyle='#111'; ctx.font='18px Roboto, "Noto Sans Bangla"'; ctx.fillText(headerLeft, 20, 28);
+    ctx.font='12px Roboto, "Noto Sans Bangla"'; ctx.fillStyle='#666'; ctx.fillText(headerMeta, 20, 46);
+    ctx.textAlign='right'; ctx.fillStyle='#666'; ctx.font='12px Roboto, "Noto Sans Bangla"'; ctx.fillText('Report generated by', c.width-20, 22); ctx.font='13px Roboto, "Noto Sans Bangla"'; ctx.fillStyle='#111'; ctx.fillText('MD ABDUL HALIM SAYEM', c.width-20, 40);
+    ctx.textAlign='start';
+    ctx.strokeStyle='#e6eef8'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(10,54); ctx.lineTo(c.width-10,54); ctx.stroke();
+    if(!numeric||numeric.length===0){
+      ctx.fillStyle='#333'; ctx.font='18px Roboto, "Noto Sans Bangla"'; ctx.textAlign='center'; ctx.fillText('No numeric BP data to plot', c.width/2, c.height/2);
+      ctx.textAlign='start';
+      ctx.fillStyle='#666'; ctx.font='11px Roboto, "Noto Sans Bangla"'; ctx.textAlign='right'; ctx.fillText('MD ABDUL HALIM SAYEM', c.width-12, c.height-12);
+      const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=`bp_graph_${Date.now()}.png`; a.click(); toast('Graph তৈরি হয়েছে (No numeric data)'); return;
+    }
+    const numericPlot=numeric; const margin={left:70,right:40,top:60,bottom:100}; const W=c.width-margin.left-margin.right; const H=c.height-margin.top-margin.bottom;
+    const syst=numericPlot.map(r=>r.systolic); const dias=numericPlot.map(r=>r.diastolic);
+    const maxY=Math.max(...syst,...dias)+20; const minY=Math.max(30, Math.min(...syst,...dias)-10);
+    ctx.strokeStyle='#e6eef8'; ctx.lineWidth=1; ctx.fillStyle='#222'; ctx.font='12px Roboto, "Noto Sans Bangla"';
+    const steps=6; for(let i=0;i<=steps;i++){ const y=margin.top + (H * i / steps); ctx.beginPath(); ctx.moveTo(margin.left,y); ctx.lineTo(margin.left+W,y); ctx.stroke(); const val=Math.round(maxY - ((maxY-minY)*i/steps)); ctx.fillStyle='#667085'; ctx.fillText(val, margin.left-45, y+4); }
+    ctx.fillStyle='#444'; ctx.textAlign='center';
+    const stepX=Math.max(1, Math.ceil(numericPlot.length/8));
+    for(let i=0;i<numericPlot.length;i++){ if(i%stepX===0){ const x=margin.left + (W * i / (numericPlot.length-1 || 1)); const d=new Date(numericPlot[i].time); const lbl=d.toLocaleDateString('bn-BD') + ' ' + d.toLocaleTimeString('bn-BD',{hour:'2-digit',minute:'2-digit'}); const parts=lbl.split(' '); for(let k=0;k<parts.length;k++){ ctx.fillText(parts[k], x, margin.top+H+18 + (k*12)); } } }
+    function yFromVal(v){ return margin.top + ((maxY - v) / (maxY - minY)) * H; }
+    function xFromIndex(i){ return margin.left + (W * i / (numericPlot.length-1 || 1)); }
+    ctx.lineWidth=3; ctx.strokeStyle='#d32f2f'; ctx.beginPath(); for(let i=0;i<numericPlot.length;i++){ const x=xFromIndex(i); const y=yFromVal(numericPlot[i].systolic); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); } ctx.stroke();
+    ctx.lineWidth=3; ctx.strokeStyle='#1976d2'; ctx.beginPath(); for(let i=0;i<numericPlot.length;i++){ const x=xFromIndex(i); const y=yFromVal(numericPlot[i].diastolic); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); } ctx.stroke();
+    for(let i=0;i<numericPlot.length;i++){ const x=xFromIndex(i); const yS=yFromVal(numericPlot[i].systolic); const yD=yFromVal(numericPlot[i].diastolic); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,yS,4,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#d32f2f'; ctx.stroke(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x,yD,4,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#1976d2'; ctx.stroke(); }
+    ctx.fillStyle='#d32f2f'; ctx.fillRect(margin.left+10, margin.top-30, 14, 8); ctx.fillStyle='#1976d2'; ctx.fillRect(margin.left+160, margin.top-30, 14, 8); ctx.fillStyle='#666'; ctx.font='11px Roboto, "Noto Sans Bangla"'; ctx.textAlign='right'; ctx.fillText('MD ABDUL HALIM SAYEM', c.width-12, c.height-10);
+    const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=`bp_graph_${Date.now()}.png`; a.click(); toast('Graph তৈরি হয়েছে');
+  }
+
+  document.getElementById('text-copy').addEventListener('click', copyLatestText);
+  function copyLatestText(){
+    const mid=memberSelect.value||'general';
+    const recs=loadRecords(); let filtered=recs;
+    if(mid&&mid!=='general') filtered=recs.filter(r=>r.memberId===mid); else filtered=recs.filter(r=>r.memberId==='general');
+    const latest=filtered[0];
+    const members=loadMembers(); const m=(mid&&mid!=='general')? members.find(x=>x.id===mid):null;
+    const name = m? m.bn_name : 'General';
+    const age = m && m.birthYear? (new Date().getFullYear() - Number(m.birthYear)) : '';
+    const birth = m && m.birthYear? m.birthYear : '';
+    const mobile = m? (m.mobile||'') : '';
+    const syst = latest && latest.systolic!=null? latest.systolic : 'N/A';
+    const dias = latest && latest.diastolic!=null? latest.diastolic : 'N/A';
+    const bnPart = [
+      `নাম: ${name}`,
+      age? `বয়স: ${age} বছর (জন্ম: ${birth})` : '',
+      mobile? `মোবাইল: ${mobile}` : '',
+      latest? `সময়: ${formatDateBn(latest.time)}` : '',
+      `রক্তচাপ: ${syst} / ${dias} mmHg`,
+      `অবস্থা: ${latest? latest.category : 'No Data'}`,
+      '',
+      'পরামর্শ:',
+      ...(latest && latest.systolic!=null ? analyzeBP(latest.systolic, latest.diastolic).advice_bn : ['No measurement taken.'])
+    ].filter(Boolean).join('\n');
+    const enPart = [
+      `Name: ${m? m.en_name || m.bn_name : 'General'}`,
+      age? `Age: ${age} yrs (Birth: ${birth})` : '',
+      mobile? `Mobile: ${mobile}` : '',
+      latest? `Time: ${formatDateEn(latest.time)}` : '',
+      `BP: ${syst} / ${dias} mmHg`,
+      `Category: ${latest? latest.category : 'No Data'}`,
+      '',
+      'Advice:',
+      ...(latest && latest.systolic!=null ? analyzeBP(latest.systolic, latest.diastolic).advice_en : ['No measurement taken.'])
+    ].filter(Boolean).join('\n');
+    const combined = bnPart + '\n\n' + enPart + '\n\n- MD ABDUL HALIM SAYEM';
+    function fallbackCopy(t){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    navigator.clipboard.writeText(combined).then(()=>{ toast('কপি করা হয়েছে।'); }).catch(()=>{ try{ fallbackCopy(combined); toast('কপি করা হয়েছে।'); }catch(e){ alert('কপি করা যায়নি। নিচের টেক্সট কপি করুন:\n\n'+combined); } });
+  }
+
+  document.getElementById('clear-history').addEventListener('click', ()=>{ if(!confirm('আপনি কি সমস্ত ইতিহাস মুছে ফেলতে চান?')) return; saveRecords([]); renderHistoryTable(); document.getElementById('report-area').style.display='none'; toast('ইতিহাস মুছে দেয়া হয়েছে।'); });
+
+  document.getElementById('do-check').addEventListener('click', doCheck);
+  function doCheck(){
+    const bpError=document.getElementById('bp-error'); bpError.style.display='none';
+    const rawS=document.getElementById('systolic').value; const rawD=document.getElementById('diastolic').value;
+    const s=parseNumInput(rawS); const d=parseNumInput(rawD);
+    if(isNaN(s)||isNaN(d)){ bpError.style.display='block'; bpError.textContent='দয়া করে সঠিক সংখ্যা দিন (বাংলা/ইংরেজি)।'; return; }
+    if(s<=0||d<=0){ bpError.style.display='block'; bpError.textContent='শূন্য বা নেতিবাচক মান গ্রহণযোগ্য নয়।'; return; }
+    if(d> s){ bpError.style.display='block'; bpError.textContent='Diastolic অবশ্যই Systolic-এর সমান বা কম হবে।'; return; }
+    const analysis=analyzeBP(s,d);
+    const mid=memberSelect.value||'general';
+    const members=loadMembers(); const m=(mid&&mid!=='general')? members.find(x=>x.id===mid):null;
+    const now=new Date().toISOString();
+    const rec={ id:uid('r'), memberId:mid, bn_name:m? m.bn_name : 'General', en_name:m? (m.en_name||m.bn_name) : 'General', age:m && m.birthYear? (new Date().getFullYear()-Number(m.birthYear)) : '', birthYear:m && m.birthYear? m.birthYear : null, mobile:m? (m.mobile||'') : '', systolic:s, diastolic:d, category:analysis.category, time:now };
+    const recs=loadRecords(); recs.unshift(rec); saveRecords(recs);
+    document.getElementById('report-area').style.display='block';
+    document.getElementById('report-person').textContent = rec.bn_name + (rec.age? ' -- ' + rec.age + 'yrs' : '') + (rec.mobile? ' -- ' + rec.mobile : '');
+    document.getElementById('report-datetime').textContent = formatDateBn(rec.time);
+    document.getElementById('report-bp').textContent = `${s} / ${d}`;
+    document.getElementById('report-category').textContent = analysis.short;
+    document.getElementById('report-category').style.background = analysis.color;
+    document.getElementById('report-detail').textContent = analysis.category;
+    document.getElementById('advice-bn').innerHTML = analysis.advice_bn.map((x,i)=>`${i+1}. ${x}`).join('<br>');
+    document.getElementById('advice-en').innerHTML = analysis.advice_en.map((x,i)=>`${i+1}. ${x}`).join('<br>');
+    renderHistoryTable(); updateHeroFromLatest(memberSelect.value); toast('রেকর্ড সংরক্ষিত হয়েছে।');
+  }
+
+  // New: generate a member profile/report without entering BP
+  document.getElementById('generate-member-report').addEventListener('click', ()=>{
+    const mid = memberSelect.value || 'general';
+    const members = loadMembers();
+    const m = (mid && mid!=='general')? members.find(x=>x.id===mid):null;
+    const recs = loadRecords();
+    const filtered = (mid && mid!=='general')? recs.filter(r=>r.memberId===mid) : recs.filter(r=>r.memberId==='general');
+    // if there is a latest record, show it; otherwise show a no-data profile using member metadata
+    const latest = filtered[0];
+    if(latest){
+      // show latest as usual
+      document.getElementById('report-area').style.display='block';
+      document.getElementById('report-person').textContent = latest.bn_name + (latest.age? ' -- ' + latest.age + 'yrs' : '') + (latest.mobile? ' -- ' + latest.mobile : '');
+      document.getElementById('report-datetime').textContent = formatDateBn(latest.time);
+      document.getElementById('report-bp').textContent = `${latest.systolic} / ${latest.diastolic}`;
+      document.getElementById('report-category').textContent = latest.category;
+      const analysis = analyzeBP(latest.systolic, latest.diastolic);
+      document.getElementById('report-category').style.background = analysis.color;
+      document.getElementById('report-detail').textContent = analysis.category;
+      document.getElementById('advice-bn').innerHTML = analysis.advice_bn.map((x,i)=>`${i+1}. ${x}`).join('<br>');
+      document.getElementById('advice-en').innerHTML = analysis.advice_en.map((x,i)=>`${i+1}. ${x}`).join('<br>');
+    } else {
+      // Construct a no-data report using member meta (no fake BP)
+      const nameBn = m? m.bn_name : 'General';
+      const nameEn = m? (m.en_name || m.bn_name) : 'General';
+      const age = m && m.birthYear? (new Date().getFullYear() - Number(m.birthYear)) : '';
+      const mobile = m? (m.mobile||'') : '';
+      document.getElementById('report-area').style.display='block';
+      document.getElementById('report-person').textContent = nameBn + (age? ' -- ' + age + 'yrs' : '') + (mobile? ' -- ' + mobile : '');
+      document.getElementById('report-datetime').textContent = formatDateBn(new Date().toISOString());
+      document.getElementById('report-bp').textContent = `N/A / N/A`;
+      document.getElementById('report-category').textContent = 'No Data';
+      document.getElementById('report-category').style.background = '#777';
+      const analysis = analyzeBP(null,null);
+      document.getElementById('report-detail').textContent = analysis.category;
+      document.getElementById('advice-bn').innerHTML = analysis.advice_bn.map((x,i)=>`${i+1}. ${x}`).join('<br>');
+      document.getElementById('advice-en').innerHTML = analysis.advice_en.map((x,i)=>`${i+1}. ${x}`).join('<br>');
+    }
+    // ensure export template prepared for selected member (even if no records)
+    prepareExportTemplate();
+    toast('Member রিপোর্ট প্রস্তুত হয়েছে (তথ্য না থাকলেও প্রোফাইল দেখানো হয়েছে)');
+  });
+
+  window.addEventListener('load', ()=>{
+    if(!localStorage.getItem(LS_MEM)) saveMembers([]);
+    if(!localStorage.getItem(LS_REC)) saveRecords([]);
+    if(!document.getElementById('hero-bp')){ const hb=document.createElement('div'); hb.id='hero-bp'; hb.style.display='none'; document.body.appendChild(hb); }
+    if(!document.getElementById('hero-cat')){ const hc=document.createElement('div'); hc.id='hero-cat'; hc.style.display='none'; document.body.appendChild(hc); }
+    populateMembers();
+  });
+
+  function toast(msg){ const el=document.createElement('div'); el.textContent=msg; el.style.position='fixed'; el.style.left='50%'; el.style.transform='translateX(-50%)'; el.style.bottom='20px'; el.style.background='rgba(0,0,0,0.8)'; el.style.color='white'; el.style.padding='10px 14px'; el.style.borderRadius='8px'; el.style.zIndex=9999; document.body.appendChild(el); setTimeout(()=>el.remove(),2200); }
+
+  window._bp_loadMembers = loadMembers;
+  window._bp_loadRecords = loadRecords;
+  window._bp_saveMembers = saveMembers;
+  window._bp_saveRecords = saveRecords;
+
+})();
+</script>
+</body>
+</html>
